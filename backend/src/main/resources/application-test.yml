@@ -1,0 +1,4 @@
+# Perfil usado pelos testes: sem Mongo, sem rede, sem seed.
+mariposa:
+  cnae:
+    seed-on-startup: false

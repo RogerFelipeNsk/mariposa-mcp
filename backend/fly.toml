@@ -1,0 +1,55 @@
+# Configuracao de deploy do backend no Fly.io.
+#
+# Os segredos NAO ficam aqui -- suba com:
+#   fly secrets set MONGODB_CON_STRING="..." TOKEN_API_LISTA_CNAE="..."
+app = "mariposa-backend"
+primary_region = "gru"          # Sao Paulo, mais perto do banco e dos usuarios
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  MONGODB_DATABASE = "mariposa"
+  CNAE_SEED_ON_STARTUP = "true"
+  JAVA_OPTS = "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  processes = ["app"]
+
+  # A maquina hiberna sem trafego e acorda na primeira requisicao. Barato, mas o
+  # primeiro acesso paga o cold start da JVM (~10s). Para manter sempre quente,
+  # troque para min_machines_running = 1.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  # ATENCAO -- rode com UMA maquina so (`fly scale count 1`).
+  #
+  # As sessoes MCP sao guardadas em memoria: o Mcp-Session-Id criado numa maquina
+  # nao existe na outra, entao com duas maquinas o cliente de IA perde a sessao
+  # quando o balanceador troca de destino. O deploy inicial do Fly cria duas por
+  # padrao (alta disponibilidade) -- escalamos de volta para uma.
+  #
+  # Para rodar com varias maquinas de verdade, troque o servidor MCP para
+  # `spring.ai.mcp.server.protocol=STATELESS` em application.yml.
+  #
+  # O endpoint MCP em Streamable HTTP mantem conexoes SSE abertas; um timeout
+  # curto de idle derrubaria a sessao no meio de uma conversa com a IA.
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 200
+    soft_limit = 150
+
+[[http_service.checks]]
+  grace_period = "30s"
+  interval = "30s"
+  method = "GET"
+  timeout = "5s"
+  path = "/actuator/health/readiness"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

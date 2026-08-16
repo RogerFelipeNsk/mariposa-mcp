@@ -1,0 +1,133 @@
+# ---------------------------------------------------------------------------
+# Mariposa backend
+#
+# Nenhum segredo mora aqui: tudo sensivel vem de variavel de ambiente, que em
+# desenvolvimento e carregada do .env da raiz pelo Makefile e em producao do
+# `fly secrets`.
+# ---------------------------------------------------------------------------
+spring:
+  application:
+    name: mariposa-backend
+
+  threads:
+    virtual:
+      # Java 21: cada requisicao roda em uma virtual thread. Chamadas bloqueantes
+      # as APIs externas deixam de custar uma thread de plataforma.
+      enabled: true
+
+  data:
+    mongodb:
+      uri: ${MONGODB_CON_STRING}
+      database: ${MONGODB_DATABASE:mariposa}
+      auto-index-creation: true
+
+  # ------------------------------------------------------------ DevTools
+  # Só tem efeito rodando via IDE ou `mvn spring-boot:run`; num jar empacotado o
+  # DevTools se desativa sozinho.
+  devtools:
+    restart:
+      enabled: true
+      # Espera o compilador terminar antes de reiniciar. Sem isso, um `mvn compile`
+      # que escreve 40 arquivos dispararia 40 reinícios em cascata.
+      poll-interval: 1s
+      quiet-period: 800ms
+      # Mexer nestes não muda comportamento: não vale reiniciar a JVM por eles.
+      additional-exclude: static/**,public/**,data/cnaes.json
+    livereload:
+      # O hot reload do frontend é do Vite; este servidor só brigaria por porta.
+      enabled: false
+
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+  # ------------------------------------------------------------------ MCP
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: mariposa-empresas
+        version: 0.1.0
+        type: sync
+        # STREAMABLE = MCP Streamable HTTP (a especificacao atual).
+        # SSE seria o transporte antigo, mantido apenas por compatibilidade.
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
+        request-timeout: 30s
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+        instructions: >
+          Servidor de cadastro de empresas brasileiras. Fluxo recomendado para cadastrar:
+          (1) chame consultar_cnpj para trazer razao social, endereco e CNAEs da Receita Federal;
+          (2) pergunte ao usuario o CPF e o telefone do representante legal -- a Receita nao fornece;
+          (3) se precisar escolher um CNAE, use buscar_cnaes e nunca invente um codigo;
+          (4) chame cadastrar_empresa com os dados completos.
+          Para desligar uma empresa prefira desativar_empresa; remover_empresa e irreversivel.
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+# ------------------------------------------------------------ configuracao propria
+mariposa:
+  cors:
+    origens: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+  opencnpj:
+    base-url: ${OPENCNPJ_BASE_URL:https://api.opencnpj.org}
+    connect-timeout: 5s
+    read-timeout: 20s
+
+  lista-cnae:
+    base-url: ${LISTACNAE_BASE_URL:https://api.listacnae.com.br}
+    token: ${TOKEN_API_LISTA_CNAE:}
+    connect-timeout: 5s
+    read-timeout: 60s
+
+  # Observabilidade: cada requisicao REST e cada ferramenta MCP viram um evento
+  # em `metricas_chamadas`; cada boot vira um registro em `metricas_inicializacoes`.
+  # A escrita e assincrona e em lote -- ver MetricaMongoAdapter.
+  metricas:
+    habilitadas: ${METRICAS_HABILITADAS:true}
+    # Cheia, a fila descarta eventos em vez de segurar a requisicao.
+    tamanho-fila: 10000
+    intervalo-descarga-ms: 2000
+
+  # Identificacao usada nas metricas.
+  versao: 0.1.0
+  ambiente: ${AMBIENTE:}
+
+  cnae:
+    # Replica o snapshot para o Mongo quando a colecao esta vazia.
+    seed-on-startup: ${CNAE_SEED_ON_STARTUP:true}
+    snapshot: classpath:data/cnaes.json
+
+logging:
+  level:
+    br.com.mariposa: ${LOG_LEVEL:INFO}
+    org.springframework.ai.mcp: INFO
+    io.modelcontextprotocol: INFO

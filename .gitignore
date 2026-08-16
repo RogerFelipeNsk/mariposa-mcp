@@ -1,0 +1,72 @@
+# ---------------------------------------------------------------------------
+# Segredos -- NUNCA versionar.
+# O .env local guarda a string do MongoDB, o token da Lista CNAE e o token do
+# Fly.io. Use o .env.example como modelo.
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+.fly/
+
+# ------------------------------------------------------------------ Java
+target/
+build/
+!**/src/main/**/target/
+!**/src/test/**/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.war
+*.log
+hs_err_pid*
+replay_pid*
+
+# ------------------------------------------------------------------ Node
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+coverage/
+
+# ------------------------------------------------------------------ IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.settings/
+.project
+.classpath
+.factorypath
+*.sublime-*
+nbproject/
+
+# ------------------------------------------------------------------ Sistema
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# ------------------------------------------------------------------ Diversos
+*.swp
+*.swo
+*~
+.tmp/
+tmp/
+backend-quarkus
