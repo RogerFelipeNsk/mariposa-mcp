@@ -69,4 +69,5 @@ desktop.ini
 *~
 .tmp/
 tmp/
-backend-quarkus
+base
+docs/post

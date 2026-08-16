@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Mariposa backend -- versao Quarkus
+#
+# Mesmas variaveis de ambiente do backend Spring, mesmo .env da raiz.
+# Nenhum segredo aqui.
+# ---------------------------------------------------------------------------
+quarkus:
+  application:
+    name: mariposa-backend-quarkus
+    version: 0.1.0
+
+  http:
+    port: ${PORT:8080}
+    cors:
+      ~: true
+      origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+      methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+      headers: "*"
+      exposed-headers: Mcp-Session-Id
+
+  mongodb:
+    connection-string: ${MONGODB_CON_STRING}
+
+  # Clientes HTTP externos. No Spring isto era codigo numa @Configuration;
+  # aqui e so configuracao, casada com o `configKey` de cada interface.
+  rest-client:
+    open-cnpj:
+      url: ${OPENCNPJ_BASE_URL:https://api.opencnpj.org}
+      connect-timeout: 5000
+      read-timeout: 20000
+    lista-cnae:
+      url: ${LISTACNAE_BASE_URL:https://api.listacnae.com.br}
+      connect-timeout: 5000
+      read-timeout: 60000
+
+  # ------------------------------------------------------------------ MCP
+  mcp:
+    server:
+      server-info:
+        name: mariposa-empresas
+        version: 0.1.0
+      # O endpoint /mcp em Streamable HTTP e o padrao desta extensao.
+      # Nao ha equivalente ao `protocol: STREAMABLE` do Spring AI: aqui a
+      # extensao ja publica Streamable HTTP e SSE no mesmo servidor.
+      traffic-logging:
+        enabled: false
+
+  swagger-ui:
+    always-include: true
+    path: /swagger-ui
+
+  log:
+    level: INFO
+    category:
+      "br.com.mariposa":
+        level: ${LOG_LEVEL:INFO}
+
+# ------------------------------------------------------------ configuracao propria
+mariposa:
+  mongodb:
+    database: ${MONGODB_DATABASE:mariposa}
+  versao: 0.1.0
+  ambiente: ${AMBIENTE:}
+  lista-cnae:
+    token: ${TOKEN_API_LISTA_CNAE:}
+  cnae:
+    seed-on-startup: ${CNAE_SEED_ON_STARTUP:true}
+  metricas:
+    habilitadas: ${METRICAS_HABILITADAS:true}
+    tamanho-fila: 10000
+    intervalo-descarga-ms: 2000

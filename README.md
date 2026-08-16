@@ -18,6 +18,10 @@ coisa conversando com uma IA — as duas rotas executam exatamente o mesmo códi
 
 ---
 
+> **Quer implementar isto em outra linguagem?** A pasta [`base/`](base/) traz a arquitetura, os
+> contratos (OpenAPI + JSON Schema) e uma suíte de conformidade com 57 verificações que roda contra
+> qualquer implementação. As duas referências em Java passam 57/57.
+
 ## Sumário
 
 - [Como rodar](#como-rodar)
@@ -32,8 +36,9 @@ coisa conversando com uma IA — as duas rotas executam exatamente o mesmo códi
 - [Como evoluir o sistema](#como-evoluir-o-sistema)
 
 **Documentos detalhados:** [arquitetura](docs/arquitetura.md) ·
-[por que Spring](docs/por-que-spring.md) · [API REST](docs/api.md) · [MCP](docs/mcp.md) ·
-[métricas](docs/metricas.md) · [análise de métricas](docs/analise-metricas-2026-08-16.md) ·
+[por que Spring](docs/por-que-spring.md) · [Quarkus vs Spring](docs/quarkus-vs-spring.md) · [API REST](docs/api.md) · [MCP](docs/mcp.md) ·
+[métricas](docs/metricas.md) · [métricas Spring](docs/analise-metricas-2026-08-16.md) ·
+[métricas Quarkus](docs/analise-metricas-quarkus-2026-08-16.md) ·
 [deploy](docs/deploy.md)
 
 ---
@@ -497,8 +502,15 @@ make deploy
 make logs
 ```
 
-**Ambiente publicado:** https://mariposa-backend.fly.dev
-(`/api/v1` · `/mcp` · `/swagger-ui.html` · `/actuator/health`)
+**Ambientes publicados:**
+
+| | URL | Health |
+|---|---|---|
+| Spring | https://mariposa-backend.fly.dev | `/actuator/health` |
+| Quarkus | https://mariposa-backend-quarkus.fly.dev | `/q/health` |
+
+Os dois expõem `/api/v1` e `/mcp`, em bancos separados (`mariposa` e `mariposa_quarkus`).
+Comparação e medições em [`docs/quarkus-vs-spring.md`](docs/quarkus-vs-spring.md).
 
 > Roda com **uma máquina só**: as sessões MCP vivem em memória, então duas
 > máquinas fariam o cliente de IA perder a sessão quando o balanceador trocasse

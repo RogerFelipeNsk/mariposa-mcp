@@ -1,0 +1,40 @@
+# Deploy da versao Quarkus. App separado do backend Spring, para que os dois
+# possam rodar lado a lado e ser comparados com trafego real.
+app = "mariposa-backend-quarkus"
+primary_region = "gru"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  MONGODB_DATABASE = "mariposa_quarkus"
+  CNAE_SEED_ON_STARTUP = "true"
+  JAVA_OPTS = "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  processes = ["app"]
+
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  # Mesma restricao da versao Spring: as sessoes MCP vivem em memoria, entao
+  # rode com UMA maquina (`fly scale count 1`).
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 200
+    soft_limit = 150
+
+[[http_service.checks]]
+  grace_period = "30s"
+  interval = "30s"
+  method = "GET"
+  timeout = "5s"
+  path = "/q/health/ready"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

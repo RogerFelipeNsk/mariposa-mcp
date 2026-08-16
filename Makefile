@@ -14,6 +14,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 BACKEND_PORT  ?= 8080
+QUARKUS_PORT  ?= 8081
 FRONTEND_PORT ?= 5173
 MONGODB_DATABASE ?= mariposa
 
@@ -67,6 +68,16 @@ dev: ## Sobe backend + frontend + recompilacao automatica (Ctrl+C encerra tudo)
 	( $(MAKE) --no-print-directory watch ) & \
 	wait
 
+.PHONY: back-quarkus
+back-quarkus: ## Sobe a versao Quarkus do backend (porta QUARKUS_PORT)
+	@$(CARREGA_ENV) \
+	MONGODB_DATABASE=$${MONGODB_DATABASE_QUARKUS:-mariposa_quarkus} \
+	cd backend-quarkus && mvn quarkus:dev -Dquarkus.http.port=$(QUARKUS_PORT)
+
+.PHONY: comparar
+comparar: ## Mede boot e memoria dos dois backends lado a lado
+	@bash scripts/comparar-backends.sh
+
 .PHONY: watch
 watch: ## Recompila o backend a cada alteracao (alimenta o restart do DevTools)
 	@echo "Observando backend/src -- Ctrl+C para parar."
@@ -99,8 +110,9 @@ front: ## Sobe apenas o frontend
 # ------------------------------------------------------------------ testes
 
 .PHONY: test
-test: ## Roda os testes do backend (dominio, casos de uso e ArchUnit)
+test: ## Roda os testes dos dois backends (dominio, casos de uso e ArchUnit)
 	cd backend && mvn test
+	cd backend-quarkus && mvn test
 
 .PHONY: check
 check: test typecheck ## Roda testes do backend + typecheck do frontend
@@ -110,8 +122,9 @@ typecheck: ## Verifica os tipos do frontend
 	cd frontend && npx tsc -b --force
 
 .PHONY: build
-build: ## Empacota backend (jar) e frontend (dist/)
+build: ## Empacota os dois backends e o frontend
 	cd backend && mvn -q clean package
+	cd backend-quarkus && mvn -q clean package -DskipTests
 	cd frontend && npm run build
 
 # --------------------------------------------------------------- utilidades
@@ -162,4 +175,5 @@ logs: ## Acompanha os logs da aplicacao no Fly.io
 .PHONY: clean
 clean: ## Remove artefatos de build
 	cd backend && mvn -q clean
+	cd backend-quarkus && mvn -q clean
 	rm -rf frontend/dist frontend/node_modules/.vite
